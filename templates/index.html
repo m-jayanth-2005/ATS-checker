@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI ATS Scanner | Pro Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-bg: #f0f2f5;
+            --sidebar-bg: #ffffff;
+            --accent-color: #4f46e5;
+            --accent-hover: #4338ca;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --glass-border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--primary-bg);
+            height: 100vh;
+            overflow: hidden; /* Prevent scrolling on body */
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- LAYOUT GRID --- */
+        .app-container {
+            display: grid;
+            grid-template-columns: 350px 1fr; /* Left Sidebar | Right Content */
+            height: 100vh;
+            width: 100%;
+        }
+
+        /* --- LEFT SIDEBAR (INPUT) --- */
+        .sidebar {
+            background: var(--sidebar-bg);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e2e8f0;
+            box-shadow: 4px 0 24px rgba(0,0,0,0.02);
+            z-index: 10;
+        }
+
+        .brand {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .brand i { color: var(--accent-color); }
+
+        .input-group-custom {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        textarea.form-control {
+            resize: none;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            flex-grow: 1; /* Fills available space */
+        }
+
+        textarea.form-control:focus {
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            border-color: var(--accent-color);
+        }
+
+        .file-upload-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .file-upload-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .file-upload-label:hover {
+            border-color: var(--accent-color);
+            background: #eff6ff;
+        }
+
+        .file-upload-label i { font-size: 1.5rem; color: var(--text-light); margin-bottom: 8px; }
+        .file-name { font-size: 0.85rem; color: var(--accent-color); font-weight: 600; margin-top: 5px; }
+
+        .btn-analyze {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: 600;
+            width: 100%;
+            transition: 0.2s;
+            margin-top: auto; /* Pushes to bottom */
+        }
+        .btn-analyze:hover { background-color: var(--accent-hover); transform: translateY(-1px); }
+
+        /* --- RIGHT CONTENT (RESULTS) --- */
+        .main-content {
+            padding: 30px;
+            overflow-y: auto; /* Allow scrolling ONLY inside results if needed */
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Placeholder State */
+        .empty-state {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-light);
+            text-align: center;
+        }
+        .empty-state i { font-size: 4rem; margin-bottom: 20px; opacity: 0.3; }
+
+        /* Results Grid */
+        .results-grid {
+            display: none; /* Hidden initially */
+            grid-template-columns: 300px 1fr;
+            grid-template-rows: auto 1fr;
+            gap: 20px;
+            height: 100%;
+        }
+
+        /* Cards */
+        .glass-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Score Card */
+        .score-card {
+            grid-column: 1 / 2;
+            grid-row: 1 / 3;
+            align-items: center;
+            text-align: center;
+            justify-content: flex-start;
+        }
+
+        .score-circle-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 20px 0;
+        }
+        
+        .score-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+        .score-circle-bg { fill: none; stroke: #f1f5f9; stroke-width: 8; }
+        .score-circle-fg { 
+            fill: none; 
+            stroke: var(--success); 
+            stroke-width: 8; 
+            stroke-dasharray: 440; 
+            stroke-dashoffset: 440; /* Start empty */
+            transition: stroke-dashoffset 1.5s ease-out;
+            stroke-linecap: round;
+        }
+        .score-number {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        /* Stats & Details */
+        .stats-area {
+            grid-column: 2 / 3;
+            grid-row: 1 / 2;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .details-area {
+            grid-column: 2 / 3;
+            grid-row: 2 / 3;
+            overflow-y: auto;
+        }
+
+        /* Tags */
+        .tag-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .tag {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .tag-success { background: #dcfce7; color: #166534; }
+        .tag-missing { background: #fee2e2; color: #991b1b; }
+
+        /* Loader */
+        .loader-overlay {
+            position: absolute; inset: 0;
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(4px);
+            display: none;
+            justify-content: center; align-items: center; flex-direction: column;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <div class="sidebar">
+            <div class="brand">
+                <i class="fas fa-layer-group"></i> ResumeAI
+            </div>
+
+            <form id="analyzeForm" class="input-group-custom">
+                <div class="file-upload-wrapper">
+                    <label for="resumeFile" class="file-upload-label">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <span id="fileLabelText">Click to upload PDF Resume</span>
+                        <div id="fileNameDisplay" class="file-name"></div>
+                    </label>
+                    <input type="file" id="resumeFile" accept=".pdf" hidden required>
+                </div>
+
+                <div class="d-flex flex-column h-100">
+                    <label class="fw-bold mb-2 text-secondary small text-uppercase">Job Description</label>
+                    <textarea id="jobDesc" class="form-control" placeholder="Paste the job description here..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-analyze">
+                    Run Analysis
+                </button>
+            </form>
+        </div>
+
+        <div class="main-content">
+            
+            <div id="emptyState" class="empty-state">
+                <i class="far fa-file-alt"></i>
+                <h3>Ready to Analyze</h3>
+                <p>Upload a resume and paste a job description to get started.</p>
+            </div>
+
+            <div id="loader" class="loader-overlay">
+                <div class="spinner-border text-primary mb-3" role="status"></div>
+                <h5 class="fw-bold">Analyzing Resume...</h5>
+                <small class="text-muted">Comparing skills, experience, and keywords</small>
+            </div>
+
+            <div id="resultsGrid" class="results-grid">
+                
+                <div class="glass-card score-card">
+                    <h5 class="fw-bold text-secondary mb-1">Match Score</h5>
+                    <div class="score-circle-container">
+                        <svg class="score-svg" viewBox="0 0 150 150">
+                            <circle class="score-circle-bg" cx="75" cy="75" r="70"></circle>
+                            <circle class="score-circle-fg" id="scoreCirclePath" cx="75" cy="75" r="70"></circle>
+                        </svg>
+                        <div class="score-number"><span id="scoreValue">0</span>%</div>
+                    </div>
+                    
+                    <div class="w-100 mt-3 text-start">
+                        <h6 class="fw-bold small text-uppercase text-secondary">Summary</h6>
+                        <p class="small text-muted" id="summaryText">...</p>
+                    </div>
+
+                    <div class="w-100 mt-auto pt-3 border-top">
+                        <h6 class="fw-bold small text-uppercase text-secondary">Verdict</h6>
+                        <span id="verdictBadge" class="badge bg-secondary w-100 py-2">Unknown</span>
+                    </div>
+                </div>
+
+                <div class="glass-card stats-area">
+                    <div>
+                        <h6 class="fw-bold text-success mb-2"><i class="fas fa-check small"></i> Matched Skills</h6>
+                        <div id="matchedContainer" class="tag-container"></div>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold text-danger mb-2"><i class="fas fa-times small"></i> Missing Skills</h6>
+                        <div id="missingContainer" class="tag-container"></div>
+                    </div>
+                </div>
+
+                <div class="glass-card details-area">
+                    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link active btn-sm" data-bs-toggle="pill" data-bs-target="#tab-strengths">Strengths</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link btn-sm" data-bs-toggle="pill" data-bs-target="#tab-weaknesses">Weaknesses</button>
+                        </li>
+                    </ul>
+                    <div class="tab-content" id="pills-tabContent">
+                        <div class="tab-pane fade show active" id="tab-strengths">
+                            <ul id="strengthsList" class="list-group list-group-flush small"></ul>
+                        </div>
+                        <div class="tab-pane fade" id="tab-weaknesses">
+                            <ul id="weaknessesList" class="list-group list-group-flush small"></ul>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // --- UI Logic ---
+        const fileInput = document.getElementById('resumeFile');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const fileLabelText = document.getElementById('fileLabelText');
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                fileNameDisplay.textContent = e.target.files[0].name;
+                fileLabelText.style.display = 'none';
+            }
+        });
+
+        // --- App Logic ---
+        document.getElementById('analyzeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const jd = document.getElementById('jobDesc').value;
+            const file = fileInput.files[0];
+
+            if (!jd || !file) {
+                alert("Please provide both a resume and job description.");
+                return;
+            }
+
+            // Show Loader
+            document.getElementById('loader').style.display = 'flex';
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('resultsGrid').style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('resume', file);
+            formData.append('jd', jd);
+
+            try {
+                const response = await fetch('/analyze', { method: 'POST', body: formData });
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                renderDashboard(data);
+
+            } catch (err) {
+                alert(err.message);
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('emptyState').style.display = 'flex';
+            }
+        });
+
+        function renderDashboard(data) {
+            document.getElementById('loader').style.display = 'none';
+            const grid = document.getElementById('resultsGrid');
+            grid.style.display = 'grid';
+
+            // 1. Animate Score
+            const score = data.match_percentage;
+            document.getElementById('scoreValue').textContent = score;
+            const circle = document.getElementById('scoreCirclePath');
+            const circumference = 440; // 2 * pi * r (r=70)
+            const offset = circumference - (score / 100) * circumference;
+            
+            circle.style.strokeDashoffset = circumference; // Reset
+            setTimeout(() => {
+                circle.style.strokeDashoffset = offset;
+                // Color logic
+                if(score >= 80) circle.style.stroke = '#10b981'; // Green
+                else if(score >= 50) circle.style.stroke = '#f59e0b'; // Orange
+                else circle.style.stroke = '#ef4444'; // Red
+            }, 100);
+
+            // 2. Summary & Badge
+            document.getElementById('summaryText').textContent = data.summary;
+            const badge = document.getElementById('verdictBadge');
+            if (score >= 80) { badge.className = "badge bg-success w-100 py-2"; badge.textContent = "Strong Match"; }
+            else if (score >= 50) { badge.className = "badge bg-warning text-dark w-100 py-2"; badge.textContent = "Potential Match"; }
+            else { badge.className = "badge bg-danger w-100 py-2"; badge.textContent = "Weak Match"; }
+
+            // 3. Keywords
+            renderTags('matchedContainer', data.matching_keywords, 'tag-success');
+            renderTags('missingContainer', data.missing_keywords, 'tag-missing');
+
+            // 4. Details
+            renderList('strengthsList', data.strengths, 'fa-check text-success');
+            renderList('weaknessesList', data.weaknesses, 'fa-exclamation-circle text-danger');
+        }
+
+        function renderTags(id, items, cls) {
+            const container = document.getElementById(id);
+            container.innerHTML = '';
+            if (!items || items.length === 0) {
+                container.innerHTML = '<span class="text-muted small">None</span>';
+                return;
+            }
+            items.forEach(item => {
+                const span = document.createElement('span');
+                span.className = `tag ${cls}`;
+                span.textContent = item;
+                container.appendChild(span);
+            });
+        }
+
+        function renderList(id, items, iconClass) {
+            const container = document.getElementById(id);
+            container.innerHTML = '';
+            items.forEach(item => {
+                const li = document.createElement('li');
+                li.className = "list-group-item bg-transparent border-0 px-0 py-1";
+                li.innerHTML = `<i class="fas ${iconClass} me-2"></i> ${item}`;
+                container.appendChild(li);
+            });
+        }
+    </script>
+</body>
+</html>
